@@ -1,29 +1,32 @@
-import { Lightbulb, Search, BarChart3, Sparkles, Users, Bug, Home, Target, LogOut, LayoutDashboard, SlidersHorizontal } from "lucide-react";
+import { useMemo } from "react";
+import { Sparkles, LogOut } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useGuestProfile } from "@/contexts/GuestProfileContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useKaios } from "@/contexts/KaiosContext";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const baseMenu = [
-  { title: "ダッシュボード", subtitle: "進捗・ミッション・実績", icon: Home, path: "/" },
-  { title: "改善を提出する", subtitle: "現場の気づきを構造化", icon: Lightbulb, path: "/kaizen-input" },
-  { title: "ミッション", subtitle: "チャレンジしてXPを獲得", icon: Target, path: "/missions" },
-  { title: "類似事例を探す", subtitle: "過去のナレッジを検索", icon: Search, path: "/similar-cases" },
-  { title: "インパクト分析", subtitle: "組織への貢献度を可視化", icon: BarChart3, path: "/impact" },
+  { title: "ダッシュボード", path: "/" },
+  { title: "改善の提出", path: "/kaizen-input" },
+  { title: "改善の一覧", path: "/improvements" },
+  { title: "改善行動ランキング", path: "/impact" },
+  { title: "類似事例を探す", path: "/similar-cases" },
 ];
 
-// Items visible to BOTH managers and admins
-const managerSharedMenu = [
-  { title: "管理者ダッシュボード", subtitle: "提案一覧・実行段階の管理", icon: LayoutDashboard, path: "/admin/dashboard" },
-  { title: "評価方針設定", subtitle: "評価軸・ウェイトの確認", icon: SlidersHorizontal, path: "/eval-settings" },
+// 管理者機能（管理者はフル、マネージャーは閲覧のみ評価方針設定にアクセス可）
+const adminMenu = [
+  { title: "評価方針設定", path: "/eval-settings" },
+  { title: "アカウント管理", path: "/people" },
+  { title: "グループ管理", path: "/admin/dashboard" },
 ];
 
-// Items visible ONLY to admins
-const adminOnlyMenu = [
-  { title: "提案者管理", subtitle: "メンバー・ID/PWの発行", icon: Users, path: "/people" },
-  { title: "バグレポート", subtitle: "レポートの確認・管理", icon: Bug, path: "/debug-reports" },
-];
+function rankOf(values: Map<string, number>, id: string): number {
+  const sorted = [...values.entries()].sort((a, b) => b[1] - a[1]);
+  const idx = sorted.findIndex(([k]) => k === id);
+  return idx === -1 ? sorted.length + 1 : idx + 1;
+}
 
 interface KaiosSidebarProps {
   open: boolean;
@@ -32,17 +35,41 @@ interface KaiosSidebarProps {
 
 const KaiosSidebar = ({ open, onClose }: KaiosSidebarProps) => {
   const location = useLocation();
-  const { profile: gprofile, levelTitle, levelProgress } = useGuestProfile();
-  const { profile: authProfile, isAdmin, isManager, signOut } = useAuth();
-  const managerVisibleItems = isAdmin ? [...managerSharedMenu, ...adminOnlyMenu] : isManager ? managerSharedMenu : [];
-  const sectionLabel = isAdmin ? "管理機能" : isManager ? "マネージャー機能（閲覧）" : "";
+  const { levelTitle, levelProgress } = useGuestProfile();
+  const { profile: authProfile, user, isAdmin, isManager, signOut } = useAuth();
+  const { people, getKaizenByPerson } = useKaios();
+
+  const mePerson = useMemo(
+    () => (user ? people.find(p => p.userId === user.id) || null : null),
+    [user, people]
+  );
+
+  const { yearRank, totalRank, level: lvl } = useMemo(() => {
+    if (!mePerson) return { yearRank: null, totalRank: null, level: 1 };
+    const currentYear = new Date().getFullYear();
+    const yearMap = new Map<string, number>();
+    const totalMap = new Map<string, number>();
+    people.forEach(p => {
+      const items = getKaizenByPerson(p.id);
+      totalMap.set(p.id, items.reduce((s, i) => s + i.impactScore, 0));
+      yearMap.set(p.id, items.filter(i => i.createdAt.startsWith(String(currentYear))).reduce((s, i) => s + i.impactScore, 0));
+    });
+    const myItems = getKaizenByPerson(mePerson.id);
+    return {
+      yearRank: rankOf(yearMap, mePerson.id),
+      totalRank: rankOf(totalMap, mePerson.id),
+      level: Math.max(1, Math.floor(myItems.length / 3) + 1),
+    };
+  }, [mePerson, people, getKaizenByPerson]);
+
+  const showAdminMenu = isAdmin || isManager;
 
   return (
-    <aside className={`
-      fixed inset-y-0 left-0 z-50 w-[250px] bg-card border-r border-border flex flex-col shrink-0 transition-transform duration-200 ease-in-out
-      lg:relative lg:translate-x-0
-      ${open ? "translate-x-0" : "-translate-x-full"}
-    `}>
+    <aside className={cn(
+      "fixed inset-y-0 left-0 z-50 w-[250px] bg-card border-r border-border flex flex-col shrink-0 transition-transform duration-200 ease-in-out",
+      "lg:relative lg:translate-x-0",
+      open ? "translate-x-0" : "-translate-x-full",
+    )}>
       <div className="p-5 flex items-center gap-3">
         <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
           <Sparkles className="w-5 h-5 text-primary-foreground" />
@@ -50,66 +77,74 @@ const KaiosSidebar = ({ open, onClose }: KaiosSidebarProps) => {
         <span className="text-lg font-bold text-foreground tracking-tight">KAIOS</span>
       </div>
 
-      <nav className="flex-1 px-3 py-2 space-y-1 overflow-auto">
-        {/* 現場機能 */}
-        <div className="px-2 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">現場機能</div>
+      <div className="px-5 pb-4 space-y-3 border-b border-border">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground shrink-0">
+            {mePerson?.avatarInitial || authProfile?.display_name?.[0] || "?"}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-foreground truncate">{authProfile?.display_name || "メンバー"}</p>
+            <p className="text-xs text-muted-foreground truncate">{mePerson?.department || ""}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-foreground text-background">改善マスター</span>
+          <span className="text-xl font-black text-foreground">Lv. {lvl}</span>
+        </div>
+        <Progress value={levelProgress} className="h-1.5" />
+
+        {mePerson && (
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span>今年度ランキング <span className="font-bold text-foreground">{yearRank}</span>位</span>
+            <span>累計ランキング <span className="font-bold text-foreground">{totalRank}</span>位</span>
+          </div>
+        )}
+      </div>
+
+      <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-auto">
         {baseMenu.map((item) => {
           const isActive = location.pathname === item.path;
           return (
             <Link key={item.title} to={item.path} onClick={onClose}
-              className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg text-left transition-colors ${
-                isActive ? "bg-kaios-brand-light text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-muted"
-              }`}>
-              <item.icon className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? "text-primary" : ""}`} />
-              <div>
-                <div className={`text-sm font-medium ${isActive ? "text-primary" : "text-foreground"}`}>{item.title}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">{item.subtitle}</div>
-              </div>
+              className={cn(
+                "block px-2 py-2 rounded-md text-sm transition-colors",
+                isActive ? "font-bold text-primary" : "text-foreground hover:bg-muted",
+              )}>
+              {item.title}
             </Link>
           );
         })}
 
-        {managerVisibleItems.length > 0 && (
+        {showAdminMenu && (
           <>
-            <div className="px-2 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 border-t border-border mt-2">{sectionLabel}</div>
-            {managerVisibleItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <Link key={item.title} to={item.path} onClick={onClose}
-                  className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg text-left transition-colors ${
-                    isActive ? "bg-amber-100 dark:bg-amber-900/30" : "text-muted-foreground hover:bg-muted"
-                  }`}>
-                  <item.icon className={`w-5 h-5 mt-0.5 shrink-0 ${isActive ? "text-amber-700 dark:text-amber-400" : ""}`} />
-                  <div>
-                    <div className={`text-sm font-medium ${isActive ? "text-amber-700 dark:text-amber-400" : "text-foreground"}`}>{item.title}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">{item.subtitle}</div>
-                  </div>
-                </Link>
-              );
-            })}
+            <div className="px-2 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">管理者機能</div>
+            <div className="space-y-1.5">
+              {adminMenu.map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link key={item.title} to={item.path} onClick={onClose}
+                    className={cn(
+                      "block px-3 py-2 rounded-md border text-sm text-center transition-colors",
+                      isActive ? "border-foreground bg-foreground text-background font-bold" : "border-border text-foreground hover:bg-muted",
+                    )}>
+                    {item.title}
+                  </Link>
+                );
+              })}
+            </div>
           </>
         )}
       </nav>
 
-      <div className="p-4 border-t border-border space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold">
-            {gprofile?.level || 1}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-foreground truncate">
-              {authProfile?.display_name || "メンバー"}
-              {isAdmin && <span className="ml-1 text-xs text-amber-600">[管理者]</span>}
-              {isManager && <span className="ml-1 text-xs text-emerald-600">[マネージャー]</span>}
-            </div>
-            <div className="text-xs text-muted-foreground">Lv.{gprofile?.level || 1} {levelTitle} ・ {gprofile?.xp || 0}XP</div>
-          </div>
-        </div>
-        <Progress value={levelProgress} className="h-1.5" />
-        <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => signOut()}>
-          <LogOut className="w-4 h-4" />
+      <div className="p-4 border-t border-border flex items-center justify-between text-xs">
+        <Link to="/profile/edit" onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          プロフィール編集
+        </Link>
+        <button onClick={() => signOut()} className="flex items-center gap-1 text-muted-foreground hover:text-foreground">
           ログアウト
-        </Button>
+          <LogOut className="w-3.5 h-3.5" />
+        </button>
       </div>
     </aside>
   );

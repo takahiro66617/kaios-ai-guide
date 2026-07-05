@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Save, AlertTriangle, History, Info, Sparkles, CheckCircle2, Loader2, Lock, ChevronDown, Wand2, RefreshCw } from "lucide-react";
+import { Save, AlertTriangle, History, Info, Loader2, Lock, ChevronDown, Wand2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useKaios } from "@/contexts/KaiosContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -272,242 +272,86 @@ const EvaluationSettings = () => {
             </div>
           )}
 
-          {/* ── 配分バナー ── */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-4 text-center">
-              <p className="text-xs font-bold text-primary uppercase tracking-wide mb-1">固定評価軸</p>
-              <p className="text-3xl font-black text-primary">60<span className="text-lg">点</span></p>
-              <p className="text-xs text-muted-foreground mt-1">3軸 × 各20点・変更不可</p>
-            </div>
-            <div className="rounded-xl border-2 border-amber-400/40 bg-amber-50/50 p-4 text-center">
-              <p className="text-xs font-bold text-amber-700 uppercase tracking-wide mb-1">選択戦略軸</p>
-              <p className="text-3xl font-black text-amber-600">20<span className="text-lg">点</span></p>
-              <p className="text-xs text-muted-foreground mt-1">7種類から1つ選択</p>
-            </div>
-            <div className="rounded-xl border-2 border-emerald-400/40 bg-emerald-50/50 p-4 text-center">
-              <p className="text-xs font-bold text-emerald-700 uppercase tracking-wide mb-1">選択文化軸</p>
-              <p className="text-3xl font-black text-emerald-600">20<span className="text-lg">点</span></p>
-              <p className="text-xs text-muted-foreground mt-1">7種類から1つ選択</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* ── 左カラム：軸設定 ── */}
-            <div className="lg:col-span-7 space-y-4">
-
-              {/* 固定3軸 */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-primary" />
-                    固定評価軸（60点・変更不可）
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    全社共通の基準です。削除・変更はできません。
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {FIXED_AXES.map(axis => (
-                    <div key={axis.key} className="flex items-start gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <Lock className="w-4 h-4 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-foreground">{axis.name}</span>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button type="button" className="text-muted-foreground hover:text-foreground">
-                                <Info className="w-3.5 h-3.5" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-[220px]">
-                              <p className="text-xs whitespace-pre-wrap">{axis.detail}</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">{axis.description}</p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <span className="text-lg font-black text-primary">20</span>
-                        <span className="text-xs text-muted-foreground">点</span>
-                      </div>
+          {/* ── 固定評価軸 / 戦略軸 / 文化軸（3ブロック横並び） ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* 固定評価軸 */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center justify-between">
+                  <span>固定評価軸</span>
+                  <span className="text-primary">60%</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {FIXED_AXES.map(axis => (
+                  <div key={axis.key} className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-border">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-sm text-foreground truncate">{axis.name}</span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="text-muted-foreground hover:text-foreground shrink-0">
+                            <Info className="w-3.5 h-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-[220px]">
+                          <p className="text-xs whitespace-pre-wrap">{axis.detail}</p>
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
-                  ))}
-                </CardContent>
-              </Card>
-
-              {/* 戦略軸 */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <span className="w-4 h-4 text-amber-600">⚡</span>
-                    選択戦略軸（20点）
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    今期の会社の方向性に合わせて1つ選んでください。
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Select value={selectedStrategic} onValueChange={setSelectedStrategic} disabled={readOnly}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="戦略軸を選んでください" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STRATEGIC_OPTIONS.map(opt => (
-                        <SelectItem key={opt.key} value={opt.key}>
-                          <div>
-                            <span className="font-medium">{opt.name}</span>
-                            <span className="text-muted-foreground text-xs ml-2">— {opt.description}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {selectedStrategic && (
-                    <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/50 text-sm">
-                      <p className="font-medium text-amber-800">
-                        選択中：{STRATEGIC_OPTIONS.find(o => o.key === selectedStrategic)?.name}
-                      </p>
-                      <p className="text-xs text-amber-700 mt-0.5">
-                        {STRATEGIC_OPTIONS.find(o => o.key === selectedStrategic)?.description}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* 文化軸 */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <span className="w-4 h-4 text-emerald-600">🌱</span>
-                    選択文化軸（20点）
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    評価したい行動様式・組織文化を1つ選んでください。
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Select value={selectedCultural} onValueChange={setSelectedCultural} disabled={readOnly}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="文化軸を選んでください" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CULTURAL_OPTIONS.map(opt => (
-                        <SelectItem key={opt.key} value={opt.key}>
-                          <div>
-                            <span className="font-medium">{opt.name}</span>
-                            <span className="text-muted-foreground text-xs ml-2">— {opt.description}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {selectedCultural && (
-                    <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/50 text-sm">
-                      <p className="font-medium text-emerald-800">
-                        選択中：{CULTURAL_OPTIONS.find(o => o.key === selectedCultural)?.name}
-                      </p>
-                      <p className="text-xs text-emerald-700 mt-0.5">
-                        {CULTURAL_OPTIONS.find(o => o.key === selectedCultural)?.description}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* ── 右カラム：現在の設定サマリー ── */}
-            <div className="lg:col-span-5">
-              <Card className="bg-kaios-dark border-kaios-dark-border text-primary-foreground shadow-xl sticky top-6">
-                <CardHeader className="pb-4">
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                    <span className="bg-gradient-to-r from-primary to-blue-300 bg-clip-text text-transparent">
-                      現在の評価設定
-                    </span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="rounded-lg bg-kaios-dark-card border border-kaios-dark-border p-4 space-y-3">
-                    <h4 className="text-xs font-bold text-primary tracking-wide uppercase">合計100点の内訳</h4>
-
-                    {/* 固定3軸 */}
-                    {FIXED_AXES.map(axis => (
-                      <div key={axis.key} className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2">
-                          <Lock className="w-3 h-3 text-primary/60" />
-                          <span className="text-blue-100/80">{axis.name}</span>
-                        </div>
-                        <span className="font-bold text-primary">20点</span>
-                      </div>
-                    ))}
-
-                    <div className="border-t border-kaios-dark-border pt-2 space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2">
-                          <span className="text-amber-400">⚡</span>
-                          <span className="text-blue-100/80">
-                            {selectedStrategic
-                              ? STRATEGIC_OPTIONS.find(o => o.key === selectedStrategic)?.name
-                              : <span className="text-blue-100/40 italic">未選択</span>}
-                          </span>
-                        </div>
-                        <span className="font-bold text-amber-400">20点</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2">
-                          <span className="text-emerald-400">🌱</span>
-                          <span className="text-blue-100/80">
-                            {selectedCultural
-                              ? CULTURAL_OPTIONS.find(o => o.key === selectedCultural)?.name
-                              : <span className="text-blue-100/40 italic">未選択</span>}
-                          </span>
-                        </div>
-                        <span className="font-bold text-emerald-400">20点</span>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-kaios-dark-border pt-2 flex items-center justify-between">
-                      <span className="text-xs text-blue-100/60">合計</span>
-                      <span className="text-xl font-black text-primary">100点</span>
-                    </div>
+                    <span className="text-sm font-bold text-foreground shrink-0">20%</span>
                   </div>
+                ))}
+              </CardContent>
+            </Card>
 
-                  {(!selectedStrategic || !selectedCultural) && (
-                    <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                      <p className="text-xs text-amber-200">
-                        {!selectedStrategic && !selectedCultural
-                          ? "戦略軸と文化軸を選択してください"
-                          : !selectedStrategic
-                          ? "戦略軸を選択してください"
-                          : "文化軸を選択してください"}
-                      </p>
-                    </div>
-                  )}
+            {/* 戦略軸 */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center justify-between">
+                  <span>戦略軸</span>
+                  <span className="text-primary">20%</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Select value={selectedStrategic} onValueChange={setSelectedStrategic} disabled={readOnly}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="選択してください" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STRATEGIC_OPTIONS.map(opt => (
+                      <SelectItem key={opt.key} value={opt.key}>{opt.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
 
-                  {selectedStrategic && selectedCultural && (
-                    <div className="flex items-start gap-2 p-3 rounded-lg bg-green-500/10 border border-green-500/30">
-                      <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                      <p className="text-xs text-green-200">
-                        評価軸の設定が完了しています。「設定を保存」を押すとAIがスコアを更新します。
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+            {/* 文化軸 */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center justify-between">
+                  <span>文化軸</span>
+                  <span className="text-primary">20%</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Select value={selectedCultural} onValueChange={setSelectedCultural} disabled={readOnly}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="選択してください" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CULTURAL_OPTIONS.map(opt => (
+                      <SelectItem key={opt.key} value={opt.key}>{opt.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
           </div>
 
-          {/* 警告バナー */}
-          <div className="flex items-start gap-3 p-4 rounded-lg border bg-kaios-warning-bg border-kaios-warning-border">
-            <AlertTriangle className="w-5 h-5 text-kaios-warning-text shrink-0 mt-0.5" />
-            <p className="text-sm text-kaios-warning-text">
-              <strong>適用範囲：</strong>この設定は「改善入力の自動評価」「類似事例の推薦」「インパクトの算出」に全社的に反映されます。
-            </p>
-          </div>
+          <p className="text-sm text-muted-foreground text-center">
+            上記の評価項目・割合で、改善提案をAIが評価・スコアリングします。
+          </p>
         </div>
       </main>
     </TooltipProvider>

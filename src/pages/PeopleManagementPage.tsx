@@ -277,46 +277,9 @@ const PeopleManagementPage = () => {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div>
-              <Label>表示名（氏名） <span className="text-destructive">*</span></Label>
-              <Input value={fName} onChange={e => setFName(e.target.value)} placeholder="例: 山田 太郎" className="mt-1" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>ログインID <span className="text-destructive">*</span></Label>
-                <Input value={fUsername} onChange={e => setFUsername(e.target.value)} placeholder="例: yamada-taro" className="mt-1" />
-                <p className="text-[10px] text-muted-foreground mt-1">3〜64文字 / 空白と @ は使えません</p>
-              </div>
-              <div>
-                <Label>初期パスワード <span className="text-destructive">*</span></Label>
-                <Input value={fPassword} onChange={e => setFPassword(e.target.value)} type="text" placeholder="6文字以上" className="mt-1" />
-              </div>
-            </div>
-            <div>
-              <Label>部門</Label>
-              <Select value={fDept} onValueChange={setFDept}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="部門を選択" /></SelectTrigger>
-                <SelectContent>
-                  {departments.map(d => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              {departments.length === 0 && (
-                <p className="text-[10px] text-muted-foreground mt-1">部門が未登録です。管理者ダッシュボードから「部門マスタ」を登録してください。</p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>役職</Label>
-                <Input value={fRole} onChange={e => setFRole(e.target.value)} placeholder="例: チームリーダー" className="mt-1" />
-              </div>
-              <div>
-                <Label>入社年数</Label>
-                <Input type="number" min={1} max={50} value={fYears} onChange={e => setFYears(Number(e.target.value))} className="mt-1" />
-              </div>
-            </div>
             <div className="rounded-lg border border-border p-3 space-y-3">
               <div>
-                <Label>権限ロール</Label>
+                <Label>アカウント権限</Label>
                 <Select value={fRoleType} onValueChange={(v: any) => setFRoleType(v)}>
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -351,6 +314,41 @@ const PeopleManagementPage = () => {
                   </div>
                 </div>
               )}
+            </div>
+            <div>
+              <Label>表示名（氏名） <span className="text-destructive">*</span></Label>
+              <Input value={fName} onChange={e => setFName(e.target.value)} placeholder="例: 山田 太郎" className="mt-1" />
+            </div>
+            <div>
+              <Label>ログインID <span className="text-destructive">*</span></Label>
+              <Input value={fUsername} onChange={e => setFUsername(e.target.value)} placeholder="例: yamada-taro" className="mt-1" />
+              <p className="text-[10px] text-muted-foreground mt-1">3〜64文字 / 空白と @ は使えません</p>
+            </div>
+            <div>
+              <Label>初期パスワード <span className="text-destructive">*</span></Label>
+              <Input value={fPassword} onChange={e => setFPassword(e.target.value)} type="text" placeholder="6文字以上" className="mt-1" />
+            </div>
+            <div>
+              <Label>チーム（所属・部門）</Label>
+              <Select value={fDept} onValueChange={setFDept}>
+                <SelectTrigger className="mt-1"><SelectValue placeholder="部門を選択" /></SelectTrigger>
+                <SelectContent>
+                  {departments.map(d => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {departments.length === 0 && (
+                <p className="text-[10px] text-muted-foreground mt-1">部門が未登録です。管理者ダッシュボードから「部門マスタ」を登録してください。</p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>役職</Label>
+                <Input value={fRole} onChange={e => setFRole(e.target.value)} placeholder="例: チームリーダー" className="mt-1" />
+              </div>
+              <div>
+                <Label>入社年数</Label>
+                <Input type="number" min={1} max={50} value={fYears} onChange={e => setFYears(Number(e.target.value))} className="mt-1" />
+              </div>
             </div>
           </div>
           <DialogFooter>

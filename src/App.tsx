@@ -13,11 +13,13 @@ import EvaluationSettings from "@/components/kaios/EvaluationSettings";
 import KaizenInputPage from "@/pages/KaizenInputPage";
 import SimilarCasesPage from "@/pages/SimilarCasesPage";
 import ImpactPage from "@/pages/ImpactPage";
+import ImprovementsListPage from "@/pages/ImprovementsListPage";
+import AccountInfoPage from "@/pages/AccountInfoPage";
+import ProfileEditPage from "@/pages/ProfileEditPage";
 
 import PeopleManagementPage from "@/pages/PeopleManagementPage";
 import DebugReportsPage from "@/pages/DebugReportsPage";
 import DashboardPage from "@/pages/DashboardPage";
-import MissionsPage from "@/pages/MissionsPage";
 import LoginPage from "@/pages/LoginPage";
 import AdminDashboardPage from "@/pages/admin/AdminDashboardPage";
 import NotFound from "./pages/NotFound.tsx";
@@ -48,10 +50,11 @@ const App = () => (
                   >
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/kaizen-input" element={<KaizenInputPage />} />
+                    <Route path="/improvements" element={<ImprovementsListPage />} />
+                    <Route path="/account/:personId" element={<AccountInfoPage />} />
+                    <Route path="/profile/edit" element={<ProfileEditPage />} />
                     <Route path="/similar-cases" element={<SimilarCasesPage />} />
                     <Route path="/impact" element={<ImpactPage />} />
-                    <Route path="/missions" element={<MissionsPage />} />
-                    
                     <Route path="/debug-reports" element={<DebugReportsPage />} />
                     <Route
                       path="/eval-settings"

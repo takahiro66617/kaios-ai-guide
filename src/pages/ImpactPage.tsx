@@ -24,10 +24,10 @@ import {
   Cell,
   Legend,
 } from "recharts";
-import { useKaios, type Person } from "@/contexts/KaiosContext";
-import PersonDetailModal from "@/components/kaios/PersonDetailModal";
+import { useKaios } from "@/contexts/KaiosContext";
 import { useNavigate } from "react-router-dom";
 import UITour, { type TourStep } from "@/components/kaios/UITour";
+import { RankingCard } from "@/components/kaios/RankingCard";
 
 const IMPACT_TOUR_STEPS: TourStep[] = [
   { selector: '[data-tour="eval-banner"]', title: "① 評価方針バナー", description: "現在のAI評価ウェイト（5軸）が表示されています。「評価方針を変更」でウェイトを調整できます。", position: "bottom" },
@@ -72,8 +72,6 @@ const SORT_OPTIONS = [
 
 const ImpactPage = () => {
   const { kaizenItems, people, getKaizenByPerson, evalAxes } = useKaios();
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
-  const [personModalOpen, setPersonModalOpen] = useState(false);
   const navigate = useNavigate();
 
   // Filter states
@@ -152,50 +150,12 @@ const ImpactPage = () => {
       .sort((a, b) => b.value - a.value);
   }, [filteredItems, totalItems]);
 
-  // Top contributors from filtered data
-  const topContributors = useMemo(() => {
-    const personMap = new Map<string, { count: number; totalScore: number; adoptions: number; completed: number }>();
-    filteredItems.forEach(k => {
-      const existing = personMap.get(k.authorId) || { count: 0, totalScore: 0, adoptions: 0, completed: 0 };
-      existing.count++;
-      existing.totalScore += k.impactScore;
-      existing.adoptions += k.adoptedBy.length;
-      if (k.executionStage === "実行済み") existing.completed++;
-      personMap.set(k.authorId, existing);
-    });
-
-    return Array.from(personMap.entries())
-      .map(([personId, data]) => {
-        const person = people.find(p => p.id === personId);
-        if (!person) return null;
-        return {
-          person,
-          count: data.count,
-          score: Math.round(data.totalScore / data.count),
-          adoptions: data.adoptions,
-          completed: data.completed,
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => {
-        if (sortBy === "score-asc") return a!.score - b!.score;
-        if (sortBy === "count-desc") return b!.count - a!.count;
-        return b!.score - a!.score;
-      })
-      .slice(0, 8) as { person: Person; count: number; score: number; adoptions: number; completed: number }[];
-  }, [filteredItems, people, sortBy]);
-
   // High impact items
   const highImpactItems = useMemo(() => {
     return [...filteredItems]
       .sort((a, b) => b.impactScore - a.impactScore)
       .slice(0, 5);
   }, [filteredItems]);
-
-  const handlePersonClick = (person: Person) => {
-    setSelectedPerson(person);
-    setPersonModalOpen(true);
-  };
 
   return (
     <main className="flex-1 bg-kaios-surface overflow-auto">
@@ -345,45 +305,10 @@ const ImpactPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Top Contributors */}
-          <Card data-tour="top-contributors">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Award className="w-5 h-5 text-primary" />
-                トップ貢献者
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {topContributors.length > 0 ? topContributors.map((c) => (
-                  <button
-                    key={c.person.id}
-                    onClick={() => handlePersonClick(c.person)}
-                    className="w-full flex items-center gap-4 hover:bg-muted/50 rounded-lg p-1 -m-1 transition-colors text-left"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0">
-                      {c.person.avatarInitial}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-foreground">{c.person.name}</span>
-                          <span className="text-xs text-muted-foreground">{c.person.department}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">{c.count}件</span>
-                          <span className="text-sm font-bold text-primary">{c.score}pt</span>
-                        </div>
-                      </div>
-                      <Progress value={c.score} className="h-2" />
-                    </div>
-                  </button>
-                )) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">該当する貢献者がいません</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          {/* 改善行動ランキング */}
+          <div data-tour="top-contributors">
+            <RankingCard items={filteredItems} />
+          </div>
 
           {/* High Impact Items */}
           <Card>
@@ -425,8 +350,6 @@ const ImpactPage = () => {
           </Card>
         </div>
       </div>
-
-      <PersonDetailModal person={selectedPerson} open={personModalOpen} onOpenChange={setPersonModalOpen} />
     </main>
   );
 };

@@ -1,17 +1,15 @@
 import { useMemo, useState } from "react";
-import { Search, FileText, ArrowRight, Tag, Building2, User, Heart, Edit, Trash2, Save, ClipboardList, X, SlidersHorizontal } from "lucide-react";
+import { Search, FileText, Tag, Building2, Edit, Trash2, Save, ClipboardList, X, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useKaios, type KaizenItem, type Person } from "@/contexts/KaiosContext";
-import { AxisScoreTags } from "@/components/kaios/AxisScoreTags";
+import { useKaios, type KaizenItem } from "@/contexts/KaiosContext";
+import { ImprovementsTable } from "@/components/kaios/ImprovementsTable";
 import { formatJpy } from "@/lib/utils";
-import { useGuestProfile } from "@/contexts/GuestProfileContext";
 import { useAuth } from "@/contexts/AuthContext";
-import PersonDetailModal from "@/components/kaios/PersonDetailModal";
 import UITour, { type TourStep } from "@/components/kaios/UITour";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
@@ -32,7 +30,6 @@ type SortKey = "newest" | "impact";
 
 const SimilarCasesPage = () => {
   const { kaizenItems, getPersonById, editKaizenItem, deleteKaizenItem, updateAuthorNote } = useKaios();
-  const { toggleLike, getLikeInfo } = useGuestProfile();
   const { isAdmin } = useAuth();
 
   // フィルタ状態
@@ -43,8 +40,6 @@ const SimilarCasesPage = () => {
   const [sortKey, setSortKey] = useState<SortKey>("newest");
 
   // モーダル
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
-  const [personModalOpen, setPersonModalOpen] = useState(false);
   const [detailItem, setDetailItem] = useState<KaizenItem | null>(null);
   const [editItem, setEditItem] = useState<KaizenItem | null>(null);
   const [editDraft, setEditDraft] = useState<Partial<KaizenItem>>({});
@@ -105,11 +100,6 @@ const SimilarCasesPage = () => {
     setQuery(""); setSelectedDepts([]); setSelectedCats([]); setSelectedTags([]); setSortKey("newest");
   };
   const hasAnyFilter = !!query.trim() || selectedDepts.length > 0 || selectedCats.length > 0 || selectedTags.length > 0;
-
-  const handlePersonClick = (authorId: string) => {
-    const person = getPersonById(authorId);
-    if (person) { setSelectedPerson(person); setPersonModalOpen(true); }
-  };
 
   const openEdit = (item: KaizenItem) => {
     setEditItem(item);
@@ -277,53 +267,11 @@ const SimilarCasesPage = () => {
             </h2>
           </div>
           {filtered.length > 0 ? (
-            filtered.map((item) => {
-              const author = getPersonById(item.authorId);
-              const likeInfo = getLikeInfo(item.id);
-              return (
-                <Card key={item.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
-                          <Badge variant="secondary" className="text-xs">{item.status}</Badge>
-                          <span className="text-xs font-bold text-primary">{item.impactScore}pt</span>
-                        </div>
-                        <p className="text-sm text-muted-foreground line-clamp-2">{item.solution}</p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground flex-wrap">
-                          <span className="flex items-center gap-1"><Tag className="w-3 h-3" />{item.category}</span>
-                          <span className="flex items-center gap-1"><Building2 className="w-3 h-3" />{item.department}</span>
-                          <span>{item.createdAt}</span>
-                          {author && (
-                            <button onClick={() => handlePersonClick(item.authorId)} className="flex items-center gap-1 text-primary hover:underline">
-                              <User className="w-3 h-3" />{author.name}
-                            </button>
-                          )}
-                          {item.adoptedBy.length > 0 && <span className="text-kaios-success">{item.adoptedBy.length}部門で採用</span>}
-                        </div>
-                        <AxisScoreTags item={item} className="mt-2" />
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          onClick={() => toggleLike(item.id)}
-                          className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs transition-colors ${
-                            likeInfo.likedByMe ? "bg-destructive/10 text-destructive"
-                              : "bg-muted text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          }`}
-                        >
-                          <Heart className={`w-3.5 h-3.5 ${likeInfo.likedByMe ? "fill-current" : ""}`} />
-                          {likeInfo.count > 0 && likeInfo.count}
-                        </button>
-                        <Button variant="outline" size="sm" className="gap-1" onClick={() => openDetail(item)}>
-                          詳細<ArrowRight className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })
+            <Card>
+              <CardContent className="p-4">
+                <ImprovementsTable items={filtered} onRowClick={openDetail} />
+              </CardContent>
+            </Card>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
               <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
@@ -339,8 +287,6 @@ const SimilarCasesPage = () => {
           )}
         </div>
       </div>
-
-      <PersonDetailModal person={selectedPerson} open={personModalOpen} onOpenChange={setPersonModalOpen} />
 
       {/* Detail dialog */}
       <Dialog open={!!detailItem} onOpenChange={(o) => !o && setDetailItem(null)}>
